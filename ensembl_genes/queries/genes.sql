@@ -24,7 +24,7 @@ SELECT
   gene.seq_region_end AS seq_region_end,
   gene.seq_region_strand AS seq_region_strand,
   -- we used to use assembly_exception to determine primary assembly, but this table is now empty
-  -- https://github.com/related-sciences/ensembl-genes/issues/22#issuecomment-1664197773
+  -- https://github.com/dhimmel/ensembl-genes/issues/22#issuecomment-1664197773
   -- instead just look for a short seq_region name (e.g. '19' instead of 'HSCHR19LRC_PGF1_CTG3_1')
   -- even though this is a flawed method that would miss scaffolds that are primary assemblies.
   LENGTH(seq_region.name) <= 3 AS primary_assembly

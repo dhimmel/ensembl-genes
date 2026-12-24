@@ -1,7 +1,7 @@
 -- Get alt allele groups: genes with multiple alleles.
 -- Includes all genes, even if they are in a group of only themselves.
 -- Use gene symbols to group genes, because the alt_allele table alone is incomplete.
--- https://github.com/related-sciences/ensembl-genes/issues/9.
+-- https://github.com/dhimmel/ensembl-genes/issues/9.
 SELECT
   COALESCE(
     xref.display_label,
@@ -13,7 +13,7 @@ SELECT
   gene.created_date AS ensembl_created_date,
   seq_region.name AS seq_region,
   -- we used to use assembly_exception to determine primary assembly, but this table is now empty
-  -- https://github.com/related-sciences/ensembl-genes/issues/22#issuecomment-1664197773
+  -- https://github.com/dhimmel/ensembl-genes/issues/22#issuecomment-1664197773
   -- instead just look for a short seq_region name (e.g. '19' instead of 'HSCHR19LRC_PGF1_CTG3_1'),
   -- even though this is a flawed method that would miss scaffolds that are primary assemblies.
   LENGTH(seq_region.name) <= 3 AS primary_assembly,

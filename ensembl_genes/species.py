@@ -80,10 +80,10 @@ rat = Species(
     common_name="rat",
     # GRCr8
     assembly="1",
-    # https://github.com/related-sciences/ensembl-genes/issues/4#issuecomment-941556912
+    # https://github.com/dhimmel/ensembl-genes/issues/4#issuecomment-941556912
     ensembl_gene_pattern=r"^ENSRNOG[0-9]{11}$",
     # FIXME: mhc coordinates
-    # https://github.com/related-sciences/ensembl-genes/pull/6#discussion_r729259953
+    # https://github.com/dhimmel/ensembl-genes/pull/6#discussion_r729259953
     enable_mhc=False,
     mhc_chromosome="20",
     mhc_lower=28_510_120,
