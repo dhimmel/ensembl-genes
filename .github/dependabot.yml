@@ -1,0 +1,19 @@
+# Dependabot updates only GitHub Actions.
+# Python dependencies are locked in uv.lock and upgraded manually,
+# because an upgrade can change the exported datasets.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directories:
+      - /
+      - /.github/actions/setup
+    # Quarterly keeps notifications rare; actions are pinned to commit SHAs.
+    schedule:
+      interval: quarterly
+    # Wait a week after a release so compromised or broken versions are likely caught first.
+    cooldown:
+      default-days: 7
+    groups:
+      github-actions:
+        patterns:
+          - "*"

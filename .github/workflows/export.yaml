@@ -13,9 +13,13 @@ on:
         type: boolean
         description: 'Overwrite output on an existing branch.'
         default: false
+permissions:
+  contents: read
 jobs:
   export:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write # push datasets to output branches
     strategy:
       fail-fast: false
       matrix:
@@ -25,58 +29,73 @@ jobs:
         - rat
     steps:
     - name: Checkout repository
-      uses: actions/checkout@v4
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
     - name: Setup dependencies
-      uses: ./.github/actions/setup
+      # actionlint does not support the $/ syntax yet: https://github.com/rhysd/actionlint/issues/711
+      uses: ./.github/actions/setup # zizmor: ignore[self-repository]
     - name: Set parameters
       id: params
       shell: bash
+      env:
+        INPUT_RELEASE: ${{ inputs.release || 'latest' }}
+        OVERWRITE: ${{ inputs.overwrite || 'false' }}
+        SPECIES: ${{ matrix.species }}
       run: |
         DATE_ISO=$(date --utc --iso)
         echo "Setting parameter date_iso=$DATE_ISO"
-        echo "date_iso=$DATE_ISO" >> $GITHUB_OUTPUT
+        echo "date_iso=$DATE_ISO" >> "$GITHUB_OUTPUT"
 
-        ENSEMBL_RELEASE=${{ github.event.inputs.release || 'latest' }}
-        ENSEMBL_RELEASE=$(uv run ensembl_genes ensembl_release --release="$ENSEMBL_RELEASE")
+        ENSEMBL_RELEASE=$(uv run --no-sync ensembl_genes ensembl_release --release="$INPUT_RELEASE")
         echo "Setting parameter release=$ENSEMBL_RELEASE"
-        echo "release=$ENSEMBL_RELEASE" >> $GITHUB_OUTPUT
+        echo "release=$ENSEMBL_RELEASE" >> "$GITHUB_OUTPUT"
 
-        ENSEMBL_DATABASE=$(uv run ensembl_genes ensembl_database --species="${{ matrix.species }}" --release="$ENSEMBL_RELEASE")
+        ENSEMBL_DATABASE=$(uv run --no-sync ensembl_genes ensembl_database --species="$SPECIES" --release="$ENSEMBL_RELEASE")
         echo "Setting parameter database=$ENSEMBL_DATABASE"
-        echo "database=$ENSEMBL_DATABASE" >> $GITHUB_OUTPUT
+        echo "database=$ENSEMBL_DATABASE" >> "$GITHUB_OUTPUT"
         # output_path doubles as a hierarchical branch name
         OUTPUT_PATH="output/${ENSEMBL_DATABASE}"
         echo "Setting parameter output_path=$OUTPUT_PATH"
-        echo "output_path=$OUTPUT_PATH" >> $GITHUB_OUTPUT
+        echo "output_path=$OUTPUT_PATH" >> "$GITHUB_OUTPUT"
 
-        OUTPUT_EXISTS="true"
-        git ls-remote --exit-code origin $OUTPUT_PATH || OUTPUT_EXISTS="false"
+        # git ls-remote --exit-code returns 2 when no ref matches.
+        # Stop on other errors, which would otherwise look like a missing branch and overwrite it.
+        LS_REMOTE_STATUS=0
+        git ls-remote --exit-code origin "refs/heads/$OUTPUT_PATH" || LS_REMOTE_STATUS=$?
+        case $LS_REMOTE_STATUS in
+          0) OUTPUT_EXISTS="true" ;;
+          2) OUTPUT_EXISTS="false" ;;
+          *) exit "$LS_REMOTE_STATUS" ;;
+        esac
         echo "$OUTPUT_PATH branch exists on origin: $OUTPUT_EXISTS"
-        echo "output_exists=$OUTPUT_EXISTS" >> $GITHUB_OUTPUT
+        echo "output_exists=$OUTPUT_EXISTS" >> "$GITHUB_OUTPUT"
 
-        OVERWRITE=${{ github.event.inputs.overwrite || 'false' }}
         echo "Setting parameter overwrite=$OVERWRITE"
-        echo "overwrite=$OVERWRITE" >> $GITHUB_OUTPUT
+        echo "overwrite=$OVERWRITE" >> "$GITHUB_OUTPUT"
 
         EXPORT="false"
-        if [[ $OUTPUT_EXISTS = "false" || $OVERWRITE = "true" ]]; then
+        if [[ "$OUTPUT_EXISTS" = "false" || "$OVERWRITE" = "true" ]]; then
           EXPORT="true"
         fi
         echo "Setting parameter export=$EXPORT"
-        echo "export=$EXPORT" >> $GITHUB_OUTPUT
+        echo "export=$EXPORT" >> "$GITHUB_OUTPUT"
     - name: Extract tables
       id: extract
       if: steps.params.outputs.export == 'true'
-      run: uv run ensembl_genes all --species="${{ matrix.species }}" --release=${{ steps.params.outputs.release }}
+      env:
+        ENSEMBL_RELEASE: ${{ steps.params.outputs.release }}
+        SPECIES: ${{ matrix.species }}
+      run: uv run --no-sync ensembl_genes all --species="$SPECIES" --release="$ENSEMBL_RELEASE"
     - name: Output artifact
       # upload outputs to artifact only when the extraction fails
       if: always() && steps.extract.outcome == 'failure'
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       with:
         name: failed_output_${{ steps.params.outputs.database }}
         path: ${{ steps.params.outputs.output_path }}
     - name: Deploy
-      uses: peaceiris/actions-gh-pages@v4
+      uses: peaceiris/actions-gh-pages@84c30a85c19949d7eee79c4ff27748b70285e453 # v4.1.0
       if: steps.params.outputs.export == 'true'
       with:
         github_token: ${{ secrets.GITHUB_TOKEN }}
@@ -87,7 +106,7 @@ jobs:
         enable_jekyll: true
         full_commit_message: |
           export ${{ steps.params.outputs.database }} on ${{ steps.params.outputs.date_iso }}
-          
+
           code version ${{ github.sha }}
           built by <${{ github.event.repository.html_url }}/actions/runs/${{ github.run_id }}>
         allow_empty_commit: true
