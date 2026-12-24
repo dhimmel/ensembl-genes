@@ -49,6 +49,11 @@ Tracker = "https://github.com/dhimmel/ensembl-genes/issues"
 [project.scripts]
 ensembl_genes = "ensembl_genes.commands:Commands.command"
 
+[tool.pytest]
+strict = true
+testpaths = ["tests"]
+filterwarnings = ["error"]
+
 [tool.ruff]
 target-version = "py315"
 line-length = 88
