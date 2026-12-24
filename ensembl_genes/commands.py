@@ -35,7 +35,7 @@ class Commands:
     @cli.command(name="all")
     def export_all(species: str = "human", release: str = "latest") -> None:
         """Export datasets and then notebooks."""
-        # Cannot use a classmethod here <https://github.com/related-sciences/ensembl-genes/issues/23>
+        # Cannot use a classmethod here <https://github.com/dhimmel/ensembl-genes/issues/23>
         Commands.export_datasets(species=species, release=release)
         Commands.export_notebooks(species=species, release=release)
 
@@ -53,7 +53,7 @@ class Commands:
     def get_ensembl_database(species: str = "human", release: str = "latest") -> None:
         """
         Return ensembl core database string for a species & release.
-        See <http://ftp.ensembl.org/pub/current_mysql/> for a list of current ensembl databases.
+        See <https://ftp.ensembl.org/pub/current/mysql/> for a list of current ensembl databases.
         """
         ensgc = Ensembl_Gene_Queries(species=species, release=release)
         print(ensgc.database)

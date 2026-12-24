@@ -26,7 +26,7 @@ def check_ensembl_release(release: str = "latest") -> str:
     """
     Check that ensembl release is properly formatted, like '104'.
     If release is 'latest', get latest release using bioversions.
-    https://github.com/related-sciences/ensembl-genes/issues/1
+    https://github.com/dhimmel/ensembl-genes/issues/1
     """
     release = str(release)  # protect against fire
     if release == "latest":

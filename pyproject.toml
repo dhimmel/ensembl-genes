@@ -9,12 +9,16 @@ description = "Extract the Ensembl gene catalog to simple tables."
 authors = [
     {name = "Related Sciences Data Team"}
 ]
+maintainers = [
+    {name = "Daniel Himmelstein", email = "daniel.himmelstein@gmail.com"}
+]
 readme = "README.md"
-license = {text = "Apache-2.0"}
+license = "Apache-2.0"
+license-files = ["LICENSE.md"]
 requires-python = "==3.14.*"
 dependencies = [
     "pyarrow>=7.0.0",
-    "typer[all]>=0.9.0",
+    "typer>=0.9.0",
     "jupyter>=1.0.0",
     "mysql-connector-python>=8.0.26",
     "nbconvert>=6.2.0",
@@ -35,16 +39,12 @@ dev = [
 ]
 
 [project.urls]
-repository = "https://github.com/related-sciences/ensembl-genes"
+Homepage = "https://github.com/dhimmel/ensembl-genes"
+Source = "https://github.com/dhimmel/ensembl-genes"
+Tracker = "https://github.com/dhimmel/ensembl-genes/issues"
 
 [project.scripts]
 ensembl_genes = "ensembl_genes.commands:Commands.command"
-
-[tool.setuptools.package-data]
-ensembl_genes = [
-    "queries/*.sql",
-    "notebooks/*.ipynb"
-]
 
 [tool.ruff]
 target-version = "py314"

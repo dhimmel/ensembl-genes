@@ -10,34 +10,34 @@ Tables are exported to output branches based on the corresponding Ensembl versio
 NCBI publishes the `Homo_sapiens.gene_info.gz` dataset of human genes with one row per gene.
 It includes useful metadata like the gene symbol, synonyms, and chromosome.
 However, we weren't able to find a comparable dataset for Ensembl genes
-(please [let us know](https://github.com/related-sciences/ensembl-genes) if this exists).
+(please [let us know](https://github.com/dhimmel/ensembl-genes) if this exists).
 Therefore, we combined several SQL queries guided by Biostars answers —
 for example to retrieve [symbols](https://www.biostars.org/p/14367/#480311), [alternative sequence allele groups](https://www.biostars.org/p/143956/#144112), and [chromosomes](https://www.biostars.org/p/106355/) —
 and from [Open Targets pipelines](https://github.com/opentargets/platform-input-support/blob/b5bf58457ae71a7e32d0dae58340ff5f9d30591d/scripts/ensembl/create_genes_dictionary.py#L46-L78) to extract simplified tabular datasets.
 
-Note that the Ensembl core schema consists of [many tables](https://uswest.ensembl.org/info/docs/api/core/core_schema.html).
+Note that the Ensembl core schema consists of [many tables](https://www.ensembl.org/info/docs/api/core/core_schema.html).
 There is a chance we have made mistakes and will appreciate any feedback or contributions.
-Please use [GitHub Issues](https://github.com/related-sciences/ensembl-genes/issues) for contact.
+Please use [GitHub Issues](https://github.com/dhimmel/ensembl-genes/issues) for contact.
 
 ## Usage
 
 Ensembl stores gene information in databases where each database corresponds to specific combination of species, release, and genome assembly.
 Each supported core database receives a corresponding output branch in this repository.
-For example, see the [`output/homo_sapiens_core_104_38`](https://github.com/related-sciences/ensembl-genes/tree/output/homo_sapiens_core_104_38) branch for datasets generated from Ensembl release 104 of the human genome using the GRCh38 assembly.
+For example, see the [`output/homo_sapiens_core_104_38`](https://github.com/dhimmel/ensembl-genes/tree/output/homo_sapiens_core_104_38) branch for datasets generated from Ensembl release 104 of the human genome using the GRCh38 assembly.
 
 If you'd like to download all files for a specific gene catalog,
 you can use a command like the following
 (replacing `homo_sapiens_core_104_38` with the desired database,
-see all [current databases here](http://ftp.ensembl.org/pub/current_mysql/ "Ensembl FTP site for current MySQL databases")):
+see all [current databases here](https://ftp.ensembl.org/pub/current/mysql/ "Ensembl FTP site for current MySQL databases")):
 
 ```shell
 # clone the relevant output branch to a local directory
-git clone --branch=output/homo_sapiens_core_104_38 --depth=1 https://github.com/related-sciences/ensembl-genes.git
+git clone --branch=output/homo_sapiens_core_104_38 --depth=1 https://github.com/dhimmel/ensembl-genes.git
 # optionally uninitialize git from the data directory
 cd ensembl-genes && rm -rf .git
 ```
 
-Maintainers can create exports for new Ensembl releases running the [export workflow](https://github.com/related-sciences/ensembl-genes/actions/workflows/export.yaml)
+Maintainers can create exports for new Ensembl releases running the [export workflow](https://github.com/dhimmel/ensembl-genes/actions/workflows/export.yaml)
 (which is a `workflow_dispatch` GitHub Action).
 In addition, CI checks for a new Ensembl release every week,
 as reported by [Bioversions](https://biopragmatics.github.io/bioversions/),
@@ -45,12 +45,15 @@ and runs an export if none already exists for that each species-specific databas
 
 ## Development
 
+Development uses [uv](https://docs.astral.sh/uv/), which installs the supported Python version and the locked dependencies.
+
 ```shell
 # Install the environment
 uv sync
 
-# Update the lock file
-uv lock --upgrade 
+# Update the lock file.
+# Dependencies can change the exported files, so compare an export with an existing output branch afterwards.
+uv lock --upgrade
 
 # Export datasets to output (change 104 to desired release)
 uv run ensembl_genes datasets --species=human --release=104
@@ -59,14 +62,14 @@ uv run ensembl_genes datasets --species=human --release=104
 uv run ensembl_genes notebooks --species=human --release=104
 
 # Run tests
-pytest
+uv run pytest
 
 # Set up the git pre-commit hooks.
-# `git commit` will now trigger automatic checks including linting.
-prek install
+# `git commit` will now trigger automatic checks including linting and type checking.
+uv run prek install
 
 # Run all pre-commit checks (CI will also run this).
-prek run --all-files
+uv run prek run --all-files
 ```
 
 ## License

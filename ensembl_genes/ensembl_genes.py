@@ -44,7 +44,7 @@ class Ensembl_Gene_Queries:
     def connection_url(self) -> str:
         """
         Ensembl public MySQL Servers information at
-        <https://uswest.ensembl.org/info/data/mysql.html>.
+        <https://www.ensembl.org/info/data/mysql.html>.
         NOTE: Common Table Expression (CTEs) are not supported in MySQL < 8.0 or MariaDB < 10.2.
         Window functions are also not available.
         """
@@ -89,7 +89,7 @@ class Ensembl_Gene_Queries:
             self.species.get_mhc_category(x) for x in gene_df.itertuples()
         ]
         # refine gene description columns
-        # https://github.com/related-sciences/ensembl-genes/issues/11
+        # https://github.com/dhimmel/ensembl-genes/issues/11
         desc_df = (
             gene_df.pop("gene_description")
             .str.extract(self.description_pattern)
@@ -367,8 +367,8 @@ class Ensembl_Gene_Queries:
         Filtering out additional mappings helps address issues that result from
         Ensembl-NCBIGene cross-references being based on transcript similarity,
         rather than actual gene identity:
-        https://github.com/related-sciences/ensembl-genes/issues/5
-        https://github.com/related-sciences/ensembl-genes/issues/10
+        https://github.com/dhimmel/ensembl-genes/issues/5
+        https://github.com/dhimmel/ensembl-genes/issues/10
         """
         return (
             self.xref_df.query("xref_source == 'EntrezGene'")
@@ -429,7 +429,7 @@ class Ensembl_Gene_Queries:
         ]
         assert dup_df.empty
         # warn if any GO terms have missing labels
-        # https://github.com/related-sciences/ensembl-genes/issues/28
+        # https://github.com/dhimmel/ensembl-genes/issues/28
         missing_label_df = xref_go_df[xref_go_df.go_label.isna()]
         if not missing_label_df.empty:
             go_ids_missing = missing_label_df.go_id.unique()
