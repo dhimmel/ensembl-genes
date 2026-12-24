@@ -570,9 +570,13 @@ class Ensembl_Gene_Catalog_Writer(Ensembl_Gene_Queries):
         assert isinstance(df, pd.DataFrame)
         gz_compression = {"method": "gzip", "mtime": 0}
         if ExportFormat.parquet in export.export_formats:
-            path = self.output_directory.joinpath(f"{export.name}.snappy.parquet")
+            path = self.output_directory.joinpath(f"{export.name}.parquet")
             self._restore_parquet_dtypes(df).to_parquet(
-                path, compression="snappy", engine="pyarrow", index=False
+                path,
+                compression="zstd",
+                compression_level=3,
+                engine="pyarrow",
+                index=False,
             )
         if ExportFormat.tsv in export.export_formats:
             path = self.output_directory.joinpath(f"{export.name}.tsv.gz")
