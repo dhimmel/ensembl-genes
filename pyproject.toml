@@ -24,7 +24,9 @@ dependencies = [
     "nbconvert>=6.2.0",
     "notebook>=6.4.4",
     "openpyxl>=3.0.9",
-    "pandas>=3.1",
+    # pandas 4 will write JSON dates as ISO strings rather than epoch milliseconds,
+    # which would change the exported files
+    "pandas>=3.1,<4",
     "papermill>=2.3.3",
     "requests>=2.26.0",
     "sqlalchemy>=1.4.25",
@@ -52,7 +54,11 @@ ensembl_genes = "ensembl_genes.commands:Commands.command"
 [tool.pytest]
 strict = true
 testpaths = ["tests"]
-filterwarnings = ["error"]
+filterwarnings = [
+    "error",
+    # exports keep epoch dates in JSON, and pandas is capped below version 4
+    "ignore:The default formatting of datetime/timedelta values will change",
+]
 
 [tool.ruff]
 target-version = "py315"
