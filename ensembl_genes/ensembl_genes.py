@@ -135,9 +135,10 @@ class Ensembl_Gene_Queries:
 
     @cached_property
     def representative_gene_df(self) -> pd.DataFrame:
+        df = self.run_query("gene_alt_alleles")
         df = (
-            self.run_query("gene_alt_alleles")
-            .groupby("rs_allele_group", group_keys=False)
+            # select all columns, because apply otherwise omits the grouping column
+            df.groupby("rs_allele_group", group_keys=False)[df.columns.tolist()]
             .apply(self._alt_allele_add_representative)
             # ensembl_gene_id can be duplicated due to multiple alt_allele_attrib values
             .drop_duplicates("ensembl_gene_id", keep="first")
@@ -545,13 +546,26 @@ class Ensembl_Gene_Catalog_Writer(Ensembl_Gene_Queries):
             logging.info(f"exporting {export.name} data")
             self.write_dataset(export)
 
+    @staticmethod
+    def _restore_parquet_dtypes(df: pd.DataFrame) -> pd.DataFrame:
+        """
+        Convert to pandas 2 dtypes to keep the schema of exported Parquet files stable.
+        Otherwise, pandas 3 would write strings as large_string
+        and timestamps in microseconds rather than nanoseconds.
+        """
+        dtypes = dict.fromkeys(df.select_dtypes("str").columns, "object")
+        dtypes |= dict.fromkeys(df.select_dtypes("datetime").columns, "datetime64[ns]")
+        return df.astype(dtypes)
+
     def write_dataset(self, export: DatasetExport) -> None:
         df = getattr(self, export.query_fxn)
         assert isinstance(df, pd.DataFrame)
         gz_compression = {"method": "gzip", "mtime": 0}
         if ExportFormat.parquet in export.export_formats:
             path = self.output_directory.joinpath(f"{export.name}.snappy.parquet")
-            df.to_parquet(path, compression="snappy", engine="pyarrow", index=False)
+            self._restore_parquet_dtypes(df).to_parquet(
+                path, compression="snappy", engine="pyarrow", index=False
+            )
         if ExportFormat.tsv in export.export_formats:
             path = self.output_directory.joinpath(f"{export.name}.tsv.gz")
             df.to_csv(path, index=False, sep="\t", compression=gz_compression)

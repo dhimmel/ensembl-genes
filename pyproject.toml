@@ -15,7 +15,7 @@ maintainers = [
 readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE.md"]
-requires-python = "==3.14.*"
+requires-python = "==3.15.*"
 dependencies = [
     "pyarrow>=7.0.0",
     "typer>=0.9.0",
@@ -24,7 +24,7 @@ dependencies = [
     "nbconvert>=6.2.0",
     "notebook>=6.4.4",
     "openpyxl>=3.0.9",
-    "pandas>=1.3.3",
+    "pandas>=3.1",
     "papermill>=2.3.3",
     "requests>=2.26.0",
     "sqlalchemy>=1.4.25",
@@ -47,7 +47,7 @@ Tracker = "https://github.com/dhimmel/ensembl-genes/issues"
 ensembl_genes = "ensembl_genes.commands:Commands.command"
 
 [tool.ruff]
-target-version = "py314"
+target-version = "py315"
 line-length = 88
 
 [tool.ruff.lint]
@@ -70,7 +70,7 @@ select = [
 ]
 
 [tool.mypy]
-python_version = "3.14"
+python_version = "3.15"
 strict = true
 pretty = true
 show_error_context = true
