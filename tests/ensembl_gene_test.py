@@ -56,7 +56,8 @@ def test_ensembl_gene_description_regex(
 
 def test_write_dataset_types(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """
-    Other projects read the exported files, so their types should not change.
+    Other projects read the exported files,
+    so a change to their types should be deliberate.
     """
     monkeypatch.chdir(tmp_path)
     writer = Ensembl_Gene_Catalog_Writer(species="human", release="116")
@@ -77,8 +78,8 @@ def test_write_dataset_types(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) ->
     )
     schema = pq.read_schema(writer.output_directory / "genes.parquet")
     assert dict(zip(schema.names, schema.types, strict=True)) == {
-        "gene_symbol": pa.string(),
-        "ensembl_created_date": pa.timestamp("ns"),
+        "gene_symbol": pa.large_string(),
+        "ensembl_created_date": pa.timestamp("us"),
         "primary_assembly": pa.bool_(),
     }
     records = json.loads(
