@@ -1,5 +1,7 @@
 from dataclasses import dataclass
 
+import pandas as pd
+
 from ensembl_genes.models import GeneForMHC
 
 
@@ -21,8 +23,6 @@ class Species:
         """Assign MHC status of MHC, xMHC, or no to an ensembl gene record."""
         if not self.enable_mhc:
             return None
-        import pandas as pd
-
         chromosome: str = gene.chromosome
         start: int = gene.seq_region_start
         end: int = gene.seq_region_end
