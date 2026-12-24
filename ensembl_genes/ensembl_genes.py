@@ -3,13 +3,16 @@ import pathlib
 import re
 import subprocess
 from dataclasses import dataclass, field
-from enum import Enum
+from enum import StrEnum
 from functools import cached_property
-from typing import ClassVar
+from typing import ClassVar, Literal
 
 import pandas as pd
+import papermill
+import sqlalchemy
 from bioregistry import normalize_curie
 
+from ensembl_genes.models import GeneForMHC
 from ensembl_genes.releases import check_ensembl_release
 
 from .species import Species, get_species, human
@@ -23,7 +26,7 @@ class Ensembl_Gene_Queries:
     Regex to separate source information from the gene description text.
     https://regex101.com/r/wbW1Qc/1
     """
-    _column_dtypes: ClassVar[dict[str, str]] = {
+    _column_dtypes: ClassVar[dict[str, Literal["bool"]]] = {
         "alt_allele_is_representative": "bool",
         "primary_assembly": "bool",
     }
@@ -48,8 +51,6 @@ class Ensembl_Gene_Queries:
         NOTE: Common Table Expression (CTEs) are not supported in MySQL < 8.0 or MariaDB < 10.2.
         Window functions are also not available.
         """
-        import sqlalchemy
-
         url = sqlalchemy.engine.url.URL.create(
             drivername="mysql+mysqlconnector",
             username="anonymous",
@@ -86,7 +87,8 @@ class Ensembl_Gene_Queries:
         )
         # add MHC category
         gene_df["mhc"] = [
-            self.species.get_mhc_category(x) for x in gene_df.itertuples()
+            self.species.get_mhc_category(GeneForMHC(*row))
+            for row in gene_df[list(GeneForMHC._fields)].itertuples(index=False)
         ]
         # refine gene description columns
         # https://github.com/dhimmel/ensembl-genes/issues/11
@@ -103,7 +105,7 @@ class Ensembl_Gene_Queries:
             ],
             how="left",
         )
-        gene_repr_df.ensembl_representative_gene_id = (
+        gene_repr_df["ensembl_representative_gene_id"] = (
             gene_repr_df.ensembl_representative_gene_id.fillna(
                 gene_repr_df.ensembl_gene_id
             )
@@ -196,13 +198,14 @@ class Ensembl_Gene_Queries:
         return self.run_query("gene_events")
 
     @cached_property
-    def old_to_news(self) -> dict[str, str]:
-        old_to_news = {}
+    def old_to_news(self) -> dict[str, list[str]]:
+        old_to_news: dict[str, list[str]] = {}
         groups = self.old_to_new_df.groupby("old_ensembl_gene_id").new_ensembl_gene_id
         for old, news in groups:
+            assert isinstance(old, str)
             for new in news:
                 assert isinstance(new, str)
-            old_to_news[old] = news
+            old_to_news[old] = news.tolist()
         return old_to_news
 
     def _update_ensembl_gene(self, old_id: str) -> set[str]:
@@ -221,10 +224,10 @@ class Ensembl_Gene_Queries:
     def old_to_newest_df(self) -> pd.DataFrame:
         rows = []
         for old_id in sorted(self.old_to_new_df.old_ensembl_gene_id.unique()):
-            for new_id in sorted(self._update_ensembl_gene(old_id)):
-                rows.append(
-                    {"old_ensembl_gene_id": old_id, "newest_ensembl_gene_id": new_id}
-                )
+            rows.extend(
+                {"old_ensembl_gene_id": old_id, "newest_ensembl_gene_id": new_id}
+                for new_id in sorted(self._update_ensembl_gene(old_id))
+            )
         old_to_newest_df = pd.DataFrame(rows)
         old_to_newest_df["is_current"] = old_to_newest_df.newest_ensembl_gene_id.isin(
             self.gene_df.ensembl_gene_id
@@ -247,34 +250,35 @@ class Ensembl_Gene_Queries:
         - update alternative gene alleles with their representatives
         - genes that are already representative and current will map to themselves
         """
-        update_alt_df = (
-            self.gene_df.assign(input_current=True)
-            .eval(
-                "input_representative = ensembl_gene_id == ensembl_representative_gene_id"
-            )
-            .rename(
-                columns={
-                    "ensembl_gene_id": "input_ensembl_gene_id",
-                    "ensembl_representative_gene_id": "ensembl_gene_id",
-                }
-            )[
-                [
-                    "input_ensembl_gene_id",
-                    "ensembl_gene_id",
-                    "input_current",
-                    "input_representative",
-                ]
+        update_alt_df = self.gene_df.assign(
+            input_current=True,
+            input_representative=lambda df: (
+                df.ensembl_gene_id == df.ensembl_representative_gene_id
+            ),
+        ).rename(
+            columns={
+                "ensembl_gene_id": "input_ensembl_gene_id",
+                "ensembl_representative_gene_id": "ensembl_gene_id",
+            }
+        )[
+            [
+                "input_ensembl_gene_id",
+                "ensembl_gene_id",
+                "input_current",
+                "input_representative",
             ]
-        )
+        ]
         update_old_df = (
             self.old_to_newest_df.merge(
                 self.gene_df[["ensembl_gene_id", "ensembl_representative_gene_id"]],
                 left_on="newest_ensembl_gene_id",
                 right_on="ensembl_gene_id",
             )
-            .assign(input_current=False)
-            .eval(
-                "input_representative = newest_ensembl_gene_id == ensembl_representative_gene_id"
+            .assign(
+                input_current=False,
+                input_representative=lambda df: (
+                    df.newest_ensembl_gene_id == df.ensembl_representative_gene_id
+                ),
             )
             .drop(columns="ensembl_gene_id")
             .rename(
@@ -379,10 +383,12 @@ class Ensembl_Gene_Queries:
                     "xref_label": "ncbigene_symbol",
                 }
             )
-            .eval(
-                "is_representative = ensembl_representative_gene_id == ensembl_gene_id"
+            .assign(
+                is_representative=lambda df: (
+                    df.ensembl_representative_gene_id == df.ensembl_gene_id
+                ),
+                symbol_match=lambda df: df.gene_symbol == df.ncbigene_symbol,
             )
-            .eval("symbol_match = gene_symbol == ncbigene_symbol")
             .sort_values(
                 ["ensembl_representative_gene_id", "symbol_match", "is_representative"],
                 ascending=[True, False, False],
@@ -447,7 +453,7 @@ class Ensembl_Gene_Queries:
             assert len(check_df) == 1
 
 
-class ExportFormat(str, Enum):
+class ExportFormat(StrEnum):
     parquet = "parquet"
     tsv = "tsv"
     excel = "excel"
@@ -602,8 +608,6 @@ class Ensembl_Gene_Catalog_Writer(Ensembl_Gene_Queries):
         output_ipynb.unlink()
 
     def export_notebook(self, notebook: str) -> None:
-        import papermill
-
         logging.info(f"Executing {notebook} with papermill")
         papermill.execute_notebook(
             input_path=f"ensembl_genes/notebooks/{notebook}",

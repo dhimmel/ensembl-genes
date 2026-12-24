@@ -1,5 +1,7 @@
 from functools import lru_cache
 
+import requests
+
 
 @lru_cache
 def get_latest_ensembl_release() -> str:
@@ -8,8 +10,6 @@ def get_latest_ensembl_release() -> str:
     Bioversions might lag behind the latest ensembl release due to errors,
     such as <https://github.com/biopragmatics/bioversions/issues/33>.
     """
-    import requests
-
     url = "https://github.com/biopragmatics/bioversions/raw/main/src/bioversions/resources/versions.json"
     results = requests.get(url).json()
     versions = {
