@@ -75,7 +75,7 @@ def test_write_dataset_types(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) ->
             export_formats=list(ExportFormat),
         )
     )
-    schema = pq.read_schema(writer.output_directory / "genes.snappy.parquet")
+    schema = pq.read_schema(writer.output_directory / "genes.parquet")
     assert dict(zip(schema.names, schema.types, strict=True)) == {
         "gene_symbol": pa.string(),
         "ensembl_created_date": pa.timestamp("ns"),
