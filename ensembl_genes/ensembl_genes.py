@@ -35,7 +35,9 @@ class Ensembl_Gene_Queries:
     Convert columns listed to the specified type.
     """
 
-    def __init__(self, species: str | Species = "human", release: str = "latest"):
+    def __init__(
+        self, species: str | Species = "human", release: str = "latest"
+    ) -> None:
         """Example release '104'."""
         self.species = get_species(species)
         self.release = check_ensembl_release(release)
@@ -541,7 +543,7 @@ class Ensembl_Gene_Catalog_Writer(Ensembl_Gene_Queries):
         "ensembl_database_tables.ipynb",
     ]
 
-    def __init__(self, species: str | Species, release: str):
+    def __init__(self, species: str | Species, release: str) -> None:
         super().__init__(species=species, release=release)
         directory = pathlib.Path("output", self.database)
         directory.mkdir(exist_ok=True, parents=True)
